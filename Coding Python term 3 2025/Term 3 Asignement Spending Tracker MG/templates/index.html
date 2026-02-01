@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Budget Tracker — Home</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+<header class="site-header">
+  <div class="container">
+    <h1><a class="brand" href="{{ url_for('home') }}">Budget Tracker</a></h1>
+    <nav>
+      <a class="active" href="{{ url_for('home') }}">Home</a>
+      <a href="{{ url_for('analysis') }}">Report</a>
+      <a href="{{ url_for('upload_file') }}">Upload</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <section class="card">
+    <h2>Welcome 👋</h2>
+    <p>Pick a CSV and view the report (income, expenses, per-category, net, chart, and full table).</p>
+
+    <form class="row gap wrap" action="/analysis" method="get">
+      <label>
+        Choose CSV
+        <select name="file">
+          {% for f in files %}
+            <option value="{{ f }}">{{ f }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button type="submit">View Report</button>
+      <a class="button secondary" href="{{ url_for('upload_file') }}">Or Upload a CSV</a>
+    </form>
+  </section>
+</main>
+</body>
+</html>

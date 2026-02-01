@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Budget Tracker — Analysis</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+<header class="site-header">
+  <div class="container">
+    <h1><a class="brand" href="{{ url_for('home') }}">Budget Tracker</a></h1>
+    <nav>
+      <a href="{{ url_for('home') }}">Home</a>
+      <a class="active" href="{{ url_for('analysis') }}">Report</a>
+      <a href="{{ url_for('upload_file') }}">Upload</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  {% if error %}
+    <section class="card">
+      <h2>Whoops</h2>
+      <p>{{ error }}</p>
+      <p><a class="button" href="{{ url_for('home') }}">Back to Home</a></p>
+    </section>
+  {% else %}
+
+  <form class="toolbar row wrap gap" action="/analysis" method="get">
+    <label>
+      CSV file
+      <select name="file">
+        {% for f in files %}
+          <option value="{{ f }}" {{ 'selected' if f == filename else '' }}>{{ f }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label>
+      Category
+      <select name="category">
+        {% for c in categories %}
+          <option value="{{ c }}" {{ 'selected' if c == chosen_category else '' }}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label>Start date <input type="date" name="start" value="{{ start }}"></label>
+    <label>End date   <input type="date" name="end"   value="{{ end }}"></label>
+    <label>Merchant search <input type="text" name="search" placeholder="e.g. Woolworths" value="{{ search }}"></label>
+
+    <label>
+      Sort by
+      <select name="sort">
+        <option value="date"     {{ 'selected' if sort=='date' else '' }}>Date</option>
+        <option value="amount"   {{ 'selected' if sort=='amount' else '' }}>Amount</option>
+        <option value="merchant" {{ 'selected' if sort=='merchant' else '' }}>Merchant</option>
+        <option value="category" {{ 'selected' if sort=='category' else '' }}>Category</option>
+      </select>
+    </label>
+    <label>
+      Order
+      <select name="order">
+        <option value="desc" {{ 'selected' if order=='desc' else '' }}>Desc</option>
+        <option value="asc"  {{ 'selected' if order=='asc'  else '' }}>Asc</option>
+      </select>
+    </label>
+
+    <button type="submit">Apply</button>
+    <a class="button secondary" href="{{ url_for('analysis') }}">Reset</a>
+  </form>
+
+  <section class="cards-3">
+    {% for title, value in cards.items() %}
+      <div class="card stat">
+        <div class="stat-title">{{ title }}</div>
+        <div class="stat-value">{{ value }}</div>
+      </div>
+    {% endfor %}
+  </section>
+
+  {% if chart_url %}
+    <section class="card">
+      <h3>Expenses by Category</h3>
+      <img src="{{ chart_url }}" alt="Category Spend Chart" style="max-width:100%;height:auto;">
+    </section>
+  {% endif %}
+
+  <section class="card">
+    <h3>Per-Category Spend (expenses only)</h3>
+    {% if per_category %}
+      <table>
+        <thead><tr><th>Category</th><th class="right">Amount</th></tr></thead>
+        <tbody>
+          {% for k,v in per_category.items() %}
+            <tr><td>{{ k }}</td><td class="right">${{ "%.2f"|format(v) }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="muted">No expense data in the current selection.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h3>All Transactions ({{ transactions|length }})</h3>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th><a href="/analysis?file={{ filename }}&category={{ chosen_category }}&start={{ start }}&end={{ end }}&search={{ search }}&sort=date&order={{ 'asc' if order!='asc' or sort!='date' else 'desc' }}">Date</a></th>
+            <th><a href="/analysis?file={{ filename }}&category={{ chosen_category }}&start={{ start }}&end={{ end }}&search={{ search }}&sort=merchant&order={{ 'asc' if order!='asc' or sort!='merchant' else 'desc' }}">Merchant</a></th>
+            <th><a href="/analysis?file={{ filename }}&category={{ chosen_category }}&start={{ start }}&end={{ end }}&search={{ search }}&sort=category&order={{ 'asc' if order!='asc' or sort!='category' else 'desc' }}">Category</a></th>
+            <th class="right"><a href="/analysis?file={{ filename }}&category={{ chosen_category }}&start={{ start }}&end={{ end }}&search={{ search }}&sort=amount&order={{ 'asc' if order!='asc' or sort!='amount' else 'desc' }}">Amount</a></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in transactions %}
+            <tr>
+              <!-- AU date format -->
+              <td>{{ t.date|au_date }}</td>
+              <td>{{ t.merchant }}</td>
+              <td>{{ t.category }}</td>
+              <td class="right">
+                {% if t.amount < 0 %}
+                  -${{ "%.2f"|format((t.amount|abs)) }}
+                {% else %}
+                  ${{ "%.2f"|format(t.amount) }}
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% endif %}
+</main>
+</body>
+</html>
+
